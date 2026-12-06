@@ -9,11 +9,13 @@ import { Modal, ModalFooter } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { LocaleTabs } from "@/components/features/shared/locale-tabs";
+import { CsvImportExport } from "@/components/features/shared/csv-import-export";
 import {
   ListFiltersCard,
   ListSearchField,
 } from "@/components/features/shared/list-filters-card";
 import { SearchToolbar } from "@/components/features/shared/search-toolbar";
+import { importBlogCategoriesAction } from "@/lib/csv/actions";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { useDeleteConfirm } from "@/components/providers/confirm-dialog-provider";
 import { PAGINATION, type SupportedLocale } from "@/constants";
@@ -157,6 +159,11 @@ export function BlogCategoriesPage() {
             placeholder="Search categories…"
           />
         </ListSearchField>
+        <CsvImportExport
+          exportHref="/admin/blog-categories/export"
+          importAction={importBlogCategoriesAction}
+          onImported={() => void load()}
+        />
       </ListFiltersCard>
 
       <Card>

@@ -1,11 +1,13 @@
 "use client";
 
 import { ImageUploadField } from "@/components/features/uploads/image-upload-field";
+import { CsvImportExport } from "@/components/features/shared/csv-import-export";
 import {
   ListFiltersCard,
   ListSearchField,
 } from "@/components/features/shared/list-filters-card";
 import { SearchToolbar } from "@/components/features/shared/search-toolbar";
+import { importPartnersAction } from "@/lib/csv/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
@@ -185,6 +187,11 @@ export function PartnersPage() {
             placeholder="Search partners…"
           />
         </ListSearchField>
+        <CsvImportExport
+          exportHref="/admin/partners/export"
+          importAction={importPartnersAction}
+          onImported={() => void load()}
+        />
       </ListFiltersCard>
 
       <Card>

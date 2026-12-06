@@ -6,12 +6,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { CsvImportExport } from "@/components/features/shared/csv-import-export";
 import {
   ListFilterField,
   ListFiltersCard,
   ListSearchField,
 } from "@/components/features/shared/list-filters-card";
 import { SearchToolbar } from "@/components/features/shared/search-toolbar";
+import { importBlogsAction } from "@/lib/csv/actions";
 import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { useDeleteConfirm } from "@/components/providers/confirm-dialog-provider";
@@ -138,6 +140,11 @@ export function BlogsPage() {
             <option value="false">Hidden</option>
           </Select>
         </ListFilterField>
+        <CsvImportExport
+          exportHref="/admin/blogs/export"
+          importAction={importBlogsAction}
+          onImported={() => void load()}
+        />
       </ListFiltersCard>
 
       <Card>

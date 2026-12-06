@@ -12,11 +12,13 @@ import { Pagination } from "@/components/ui/pagination";
 import { IconPicker } from "@/components/features/services/icon-picker";
 import { ImageUploadField } from "@/components/features/uploads/image-upload-field";
 import { LocaleTabs } from "@/components/features/shared/locale-tabs";
+import { CsvImportExport } from "@/components/features/shared/csv-import-export";
 import {
   ListFiltersCard,
   ListSearchField,
 } from "@/components/features/shared/list-filters-card";
 import { SearchToolbar } from "@/components/features/shared/search-toolbar";
+import { importServiceCategoriesAction } from "@/lib/csv/actions";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { useDeleteConfirm } from "@/components/providers/confirm-dialog-provider";
 import { PAGINATION, type SupportedLocale, CLOUDINARY_FOLDERS } from "@/constants";
@@ -199,6 +201,11 @@ export function ServiceCategoriesPage() {
             placeholder="Search categories…"
           />
         </ListSearchField>
+        <CsvImportExport
+          exportHref="/admin/service-categories/export"
+          importAction={importServiceCategoriesAction}
+          onImported={() => void load()}
+        />
       </ListFiltersCard>
 
       <Card>

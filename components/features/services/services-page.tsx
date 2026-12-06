@@ -5,12 +5,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { CsvImportExport } from "@/components/features/shared/csv-import-export";
 import {
   ListFilterField,
   ListFiltersCard,
   ListSearchField,
 } from "@/components/features/shared/list-filters-card";
 import { SearchToolbar } from "@/components/features/shared/search-toolbar";
+import { importServicesAction } from "@/lib/csv/actions";
 import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { useDeleteConfirm } from "@/components/providers/confirm-dialog-provider";
@@ -133,6 +135,11 @@ export function ServicesPage() {
             placeholder="Search services…"
           />
         </ListSearchField>
+        <CsvImportExport
+          exportHref="/admin/services/export"
+          importAction={importServicesAction}
+          onImported={() => void load()}
+        />
       </ListFiltersCard>
 
       <Card>
