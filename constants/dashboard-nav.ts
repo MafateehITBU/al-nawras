@@ -44,6 +44,7 @@ export const dashboardNavGroups: DashboardNavGroup[] = [
         label: "Admins",
         href: "/admin/admins",
         icon: Shield,
+        // Only super admins pass hasPermission(MANAGE_ADMINS); regular admins cannot receive it.
         permission: Permission.MANAGE_ADMINS,
       },
       {

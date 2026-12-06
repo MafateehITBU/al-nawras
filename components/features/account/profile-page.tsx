@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
@@ -10,12 +9,10 @@ import { SectionHeader } from "@/components/ui/page-header";
 import { ImageUploadField } from "@/components/features/uploads/image-upload-field";
 import { useUnsavedChanges } from "@/components/providers/unsaved-changes-provider";
 import { CLOUDINARY_FOLDERS } from "@/constants";
-import { PERMISSION_LABELS } from "@/constants/permissions";
 import { apiClient } from "@/lib/api/client";
-import { isSuperAdmin, type SessionAdmin } from "@/lib/authorization/permissions";
+import type { SessionAdmin } from "@/lib/authorization/permissions";
 import { notify } from "@/lib/utils/notify";
 import type { AdminPublic } from "@/types";
-import { AdminRole } from "@prisma/client";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -24,6 +21,7 @@ interface ProfileFormState {
   name: string;
   email: string;
   phoneNumber: string;
+  currentPassword: string;
   password: string;
   confirmPassword: string;
   profileImageUrl: string | null;
@@ -35,17 +33,13 @@ function toFormState(admin: SessionAdmin): ProfileFormState {
     name: admin.name,
     email: admin.email,
     phoneNumber: admin.phoneNumber,
+    currentPassword: "",
     password: "",
     confirmPassword: "",
     profileImageUrl: admin.profileImageUrl,
     profileImagePublicId: admin.profileImagePublicId,
   };
 }
-
-const ROLE_LABELS: Record<AdminRole, string> = {
-  [AdminRole.SUPER_ADMIN]: "Super Admin",
-  [AdminRole.ADMIN]: "Admin",
-};
 
 export function ProfilePage({ admin }: { admin: SessionAdmin }) {
   const router = useRouter();
@@ -63,7 +57,10 @@ export function ProfilePage({ admin }: { admin: SessionAdmin }) {
       form.profileImageUrl !== baseline.profileImageUrl ||
       form.profileImagePublicId !== baseline.profileImagePublicId;
 
-    const passwordChanged = form.password.length > 0 || form.confirmPassword.length > 0;
+    const passwordChanged =
+      form.currentPassword.length > 0 ||
+      form.password.length > 0 ||
+      form.confirmPassword.length > 0;
 
     return profileChanged || passwordChanged;
   }, [baseline, form]);
@@ -74,7 +71,15 @@ export function ProfilePage({ admin }: { admin: SessionAdmin }) {
   }, [isDirty, markDirty, markClean]);
 
   async function handleSave() {
-    if (form.password || form.confirmPassword) {
+    if (form.password || form.confirmPassword || form.currentPassword) {
+      if (!form.currentPassword) {
+        notify.error("Enter your current password to change it");
+        return;
+      }
+      if (!form.password) {
+        notify.error("Enter a new password");
+        return;
+      }
       if (form.password !== form.confirmPassword) {
         notify.error("Passwords do not match");
         return;
@@ -92,6 +97,7 @@ export function ProfilePage({ admin }: { admin: SessionAdmin }) {
       };
 
       if (form.password.trim()) {
+        body.currentPassword = form.currentPassword;
         body.password = form.password.trim();
       }
 
@@ -197,6 +203,16 @@ export function ProfilePage({ admin }: { admin: SessionAdmin }) {
             />
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Current password" htmlFor="profileCurrentPassword">
+              <Input
+                id="profileCurrentPassword"
+                type="password"
+                value={form.currentPassword}
+                onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
+                autoComplete="current-password"
+              />
+            </FormField>
+
             <FormField label="New password" htmlFor="profilePassword">
               <Input
                 id="profilePassword"
@@ -216,43 +232,6 @@ export function ProfilePage({ admin }: { admin: SessionAdmin }) {
                 autoComplete="new-password"
               />
             </FormField>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <SectionHeader title="Role & permissions" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <p className="text-sm font-medium text-dashboard-text">Role</p>
-              <Badge variant={isSuperAdmin(admin) ? "secondary" : "default"} className="mt-2">
-                {ROLE_LABELS[admin.role]}
-              </Badge>
-            </div>
-
-            {!isSuperAdmin(admin) && (
-              <div>
-                <p className="text-sm font-medium text-dashboard-text">Permissions</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {admin.permissions.length > 0 ? (
-                    admin.permissions.map((permission) => (
-                      <Badge key={permission} variant="default">
-                        {PERMISSION_LABELS[permission]}
-                      </Badge>
-                    ))
-                  ) : (
-                    <p className="text-sm text-dashboard-text-muted">No permissions assigned</p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {isSuperAdmin(admin) && (
-              <p className="text-sm text-dashboard-text-muted">
-                Super admins have full access to all dashboard features.
-              </p>
-            )}
           </CardContent>
         </Card>
 

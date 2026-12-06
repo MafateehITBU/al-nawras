@@ -1,5 +1,5 @@
+import { hashPassword } from "../lib/auth/password";
 import { AdminRole, PrismaClient, SocialPlatform } from "@prisma/client";
-import bcrypt from "bcryptjs";
 import { SEED_SERVICE_IMAGES, seedCategories } from "./seed-services";
 
 const prisma = new PrismaClient();
@@ -12,7 +12,7 @@ async function main() {
   const superAdminPassword =
     process.env.SEED_SUPER_ADMIN_PASSWORD ?? "Admin@123456";
 
-  const passwordHash = await bcrypt.hash(superAdminPassword, 12);
+  const passwordHash = await hashPassword(superAdminPassword);
 
   await prisma.admin.upsert({
     where: { email: superAdminEmail },

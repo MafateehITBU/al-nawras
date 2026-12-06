@@ -2,8 +2,9 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  UnauthorizedError,
 } from "@/lib/api/errors";
-import { hashPassword } from "@/lib/auth/password";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import {
   ADMIN_PUBLIC_SELECT,
   isSuperAdmin,
@@ -21,8 +22,8 @@ import { AdminRole, Permission, type Admin, type Prisma } from "@prisma/client";
 import type { AdminPublic } from "@/types";
 
 function assertCanManageAdmins(actor: SessionAdmin): void {
-  if (!isSuperAdmin(actor) && !actor.permissions.includes(Permission.MANAGE_ADMINS)) {
-    throw new ForbiddenError("You do not have permission to manage admins");
+  if (!isSuperAdmin(actor)) {
+    throw new ForbiddenError("Only super admins can manage admin accounts");
   }
 }
 
@@ -36,10 +37,8 @@ function assertCanManageTarget(actor: SessionAdmin, target: Admin): void {
   }
 }
 
-function assertCanAssignRole(actor: SessionAdmin, role: AdminRole): void {
-  if (role === AdminRole.SUPER_ADMIN && !isSuperAdmin(actor)) {
-    throw new ForbiddenError("Only super admins can assign the super admin role");
-  }
+function sanitizeAssignablePermissions(permissions: Permission[]): Permission[] {
+  return permissions.filter((permission) => permission !== Permission.MANAGE_ADMINS);
 }
 
 export async function listAdmins(query: ListAdminsQuery) {
@@ -108,7 +107,6 @@ export async function createAdmin(
   input: CreateAdminInput,
 ): Promise<AdminPublic> {
   assertCanManageAdmins(actor);
-  assertCanAssignRole(actor, input.role);
 
   const existingAdmin = await prisma.admin.findUnique({
     where: { email: input.email },
@@ -119,6 +117,7 @@ export async function createAdmin(
   }
 
   const passwordHash = await hashPassword(input.password);
+  const permissions = sanitizeAssignablePermissions(input.permissions);
 
   const admin = await prisma.admin.create({
     data: {
@@ -126,8 +125,8 @@ export async function createAdmin(
       email: input.email,
       phoneNumber: input.phoneNumber,
       passwordHash,
-      role: input.role,
-      permissions: input.role === AdminRole.SUPER_ADMIN ? [] : input.permissions,
+      role: AdminRole.ADMIN,
+      permissions,
       isActive: input.isActive,
       profileImageUrl: input.profileImageUrl ?? null,
       profileImagePublicId: input.profileImagePublicId ?? null,
@@ -153,18 +152,8 @@ export async function updateAdmin(
 
   assertCanManageTarget(actor, existingAdmin);
 
-  if (input.role) {
-    assertCanAssignRole(actor, input.role);
-  }
-
-  if (actor.id === id) {
-    if (input.isActive === false) {
-      throw new ForbiddenError("You cannot deactivate your own account");
-    }
-
-    if (input.role && input.role !== existingAdmin.role) {
-      throw new ForbiddenError("You cannot change your own role");
-    }
+  if (actor.id === id && input.isActive === false) {
+    throw new ForbiddenError("You cannot deactivate your own account");
   }
 
   if (input.email && input.email !== existingAdmin.email) {
@@ -177,16 +166,10 @@ export async function updateAdmin(
     }
   }
 
-  const nextRole = input.role ?? existingAdmin.role;
-  const nextPermissions =
-    input.permissions ??
-    (nextRole === AdminRole.SUPER_ADMIN ? [] : existingAdmin.permissions);
-
   const updateData: Prisma.AdminUpdateInput = {
     ...(input.name !== undefined && { name: input.name }),
     ...(input.email !== undefined && { email: input.email }),
     ...(input.phoneNumber !== undefined && { phoneNumber: input.phoneNumber }),
-    ...(input.role !== undefined && { role: input.role }),
     ...(input.isActive !== undefined && { isActive: input.isActive }),
     ...(input.profileImageUrl !== undefined && {
       profileImageUrl: input.profileImageUrl,
@@ -194,10 +177,12 @@ export async function updateAdmin(
     ...(input.profileImagePublicId !== undefined && {
       profileImagePublicId: input.profileImagePublicId,
     }),
-    ...(input.permissions !== undefined || input.role !== undefined
+    ...(input.permissions !== undefined
       ? {
           permissions:
-            nextRole === AdminRole.SUPER_ADMIN ? [] : nextPermissions,
+            existingAdmin.role === AdminRole.SUPER_ADMIN
+              ? []
+              : sanitizeAssignablePermissions(input.permissions),
         }
       : {}),
   };
@@ -244,6 +229,18 @@ export async function updateOwnProfile(
   };
 
   if (input.password && input.password.length > 0) {
+    if (!input.currentPassword) {
+      throw new UnauthorizedError("Current password is required");
+    }
+
+    const currentOk = await verifyPassword(
+      input.currentPassword,
+      existingAdmin.passwordHash,
+    );
+    if (!currentOk) {
+      throw new UnauthorizedError("Current password is incorrect");
+    }
+
     updateData.passwordHash = await hashPassword(input.password);
   }
 

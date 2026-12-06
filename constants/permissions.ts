@@ -9,3 +9,8 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
 };
 
 export const ALL_PERMISSIONS = Object.values(Permission);
+
+/** Permissions a super admin may assign to regular admins. */
+export const ASSIGNABLE_PERMISSIONS = ALL_PERMISSIONS.filter(
+  (permission) => permission !== Permission.MANAGE_ADMINS,
+);

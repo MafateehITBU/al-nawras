@@ -21,7 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Select } from "@/components/ui/select";
 import { useDeleteConfirm } from "@/components/providers/confirm-dialog-provider";
-import { ALL_PERMISSIONS, PERMISSION_LABELS } from "@/constants/permissions";
+import { ASSIGNABLE_PERMISSIONS, PERMISSION_LABELS } from "@/constants/permissions";
 import { CLOUDINARY_FOLDERS, PAGINATION } from "@/constants";
 import { apiClient, apiClientPaginated } from "@/lib/api/client";
 import { isSuperAdmin } from "@/lib/authorization/permissions";
@@ -36,7 +36,6 @@ interface AdminFormState {
   email: string;
   phoneNumber: string;
   password: string;
-  role: AdminRole;
   permissions: Permission[];
   isActive: boolean;
   profileImageUrl: string | null;
@@ -48,7 +47,6 @@ const emptyForm = (): AdminFormState => ({
   email: "",
   phoneNumber: "",
   password: "",
-  role: AdminRole.ADMIN,
   permissions: [],
   isActive: true,
   profileImageUrl: null,
@@ -109,8 +107,9 @@ export function AdminsPage() {
       email: admin.email,
       phoneNumber: admin.phoneNumber,
       password: "",
-      role: admin.role,
-      permissions: admin.permissions,
+      permissions: admin.permissions.filter(
+        (permission) => permission !== Permission.MANAGE_ADMINS,
+      ),
       isActive: admin.isActive,
       profileImageUrl: admin.profileImageUrl,
       profileImagePublicId: admin.profileImagePublicId,
@@ -140,12 +139,14 @@ export function AdminsPage() {
         name: form.name.trim(),
         email: form.email.trim(),
         phoneNumber: form.phoneNumber.trim(),
-        role: form.role,
-        permissions: form.role === AdminRole.SUPER_ADMIN ? [] : form.permissions,
         isActive: form.isActive,
         profileImageUrl: form.profileImageUrl,
         profileImagePublicId: form.profileImagePublicId,
       };
+
+      if (!editing || editing.role === AdminRole.ADMIN) {
+        body.permissions = form.permissions;
+      }
 
       if (form.password.trim()) {
         body.password = form.password.trim();
@@ -398,31 +399,14 @@ export function AdminsPage() {
             </FormField>
           </div>
 
-          {actorIsSuperAdmin && (
-            <FormField label="Role" htmlFor="adminRole">
-              <Select
-                id="adminRole"
-                value={form.role}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    role: e.target.value as AdminRole,
-                    permissions:
-                      e.target.value === AdminRole.SUPER_ADMIN ? [] : form.permissions,
-                  })
-                }
-              >
-                <option value={AdminRole.ADMIN}>Admin</option>
-                <option value={AdminRole.SUPER_ADMIN}>Super admin</option>
-              </Select>
-            </FormField>
-          )}
-
-          {form.role === AdminRole.ADMIN && (
+          {(!editing || editing.role === AdminRole.ADMIN) && (
             <div className="space-y-2">
               <p className="text-sm font-medium text-dashboard-text">Permissions</p>
+              <p className="text-xs text-dashboard-text-muted">
+                Only a super admin can manage other admin accounts.
+              </p>
               <div className="grid gap-2 sm:grid-cols-2">
-                {ALL_PERMISSIONS.map((permission) => (
+                {ASSIGNABLE_PERMISSIONS.map((permission) => (
                   <label
                     key={permission}
                     className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashboard-border px-3 py-2 text-sm"

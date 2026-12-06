@@ -1,11 +1,11 @@
 import { getEnv } from "@/lib/env";
-import prisma from "@/lib/db/prisma";
 import { edgeAuthConfig } from "@/lib/auth/edge-config";
-import { verifyPassword } from "@/lib/auth/password";
-import { toAdminPublic } from "@/lib/authorization/permissions";
+import { completeLoginWithOtp } from "@/lib/auth/login.service";
+import { getClientIp } from "@/lib/auth/client-ip";
+import { otpLoginSchema } from "@/lib/validations/auth";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { loginSchema } from "@/lib/validations/auth";
+import { headers } from "next/headers";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...edgeAuthConfig,
@@ -14,35 +14,33 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       name: "credentials",
       credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
+        challengeToken: { label: "Challenge token", type: "text" },
+        otp: { label: "OTP", type: "text" },
       },
       authorize: async (credentials) => {
-        const parsed = loginSchema.safeParse(credentials);
+        const parsed = otpLoginSchema.safeParse(credentials);
         if (!parsed.success) {
           return null;
         }
 
-        const { email, password } = parsed.data;
+        const headerStore = await headers();
+        const requestLike = {
+          headers: {
+            get(name: string) {
+              return headerStore.get(name);
+            },
+          },
+        } as Request;
 
-        const admin = await prisma.admin.findUnique({
-          where: { email },
-        });
-
-        if (!admin || !admin.isActive) {
+        try {
+          return await completeLoginWithOtp({
+            challengeToken: parsed.data.challengeToken,
+            otp: parsed.data.otp,
+            ip: getClientIp(requestLike),
+          });
+        } catch {
           return null;
         }
-
-        const isValidPassword = await verifyPassword(password, admin.passwordHash);
-        if (!isValidPassword) {
-          return null;
-        }
-
-        return {
-          id: admin.id,
-          email: admin.email,
-          admin: toAdminPublic(admin),
-        };
       },
     }),
   ],

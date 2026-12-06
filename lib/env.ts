@@ -23,6 +23,7 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+  TRUST_PROXY: booleanFromEnv,
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),

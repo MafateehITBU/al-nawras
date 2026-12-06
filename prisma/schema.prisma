@@ -46,21 +46,51 @@ enum SiteRegion {
 // ─── Admins ──────────────────────────────────────────────────────────────────
 
 model Admin {
-  id                   String       @id @default(cuid())
-  name                 String
-  email                String       @unique
-  phoneNumber          String
-  passwordHash         String
-  profileImageUrl      String?
-  profileImagePublicId String?
-  role                 AdminRole    @default(ADMIN)
-  permissions          Permission[]
-  isActive             Boolean      @default(true)
-  createdAt            DateTime     @default(now())
-  updatedAt            DateTime     @updatedAt
+  id                     String           @id @default(cuid())
+  name                   String
+  email                  String           @unique
+  phoneNumber            String
+  passwordHash           String
+  profileImageUrl        String?
+  profileImagePublicId   String?
+  role                   AdminRole        @default(ADMIN)
+  permissions            Permission[]
+  isActive               Boolean          @default(true)
+  failedPasswordAttempts Int              @default(0)
+  lockoutLevel           Int              @default(0)
+  lockedUntil            DateTime?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+  loginChallenges        LoginChallenge[]
 
   @@index([isActive])
+  @@index([lockedUntil])
   @@map("admins")
+}
+
+model LoginChallenge {
+  id                String    @id @default(cuid())
+  adminId           String
+  admin             Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  challengeTokenHash String   @unique
+  otpHash           String
+  expiresAt         DateTime
+  failedOtpAttempts Int       @default(0)
+  consumedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([adminId])
+  @@index([expiresAt])
+  @@map("login_challenges")
+}
+
+model LoginIpFailure {
+  id        String   @id @default(cuid())
+  ipKey     String
+  createdAt DateTime @default(now())
+
+  @@index([ipKey, createdAt])
+  @@map("login_ip_failures")
 }
 
 // ─── Website Static Information ──────────────────────────────────────────────
