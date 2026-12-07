@@ -21,7 +21,23 @@ export function CsvImportExport({
   onImported?: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
+
+  function runImport(formData: FormData) {
+    startTransition(async () => {
+      const result = await importAction(formData);
+      if (result.ok) {
+        notify.success(result.message);
+        onImported?.();
+      } else {
+        notify.error(result.message);
+      }
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    });
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -36,20 +52,18 @@ export function CsvImportExport({
       </a>
 
       <form
-        className="flex flex-wrap items-center gap-2"
-        action={(formData) => {
-          startTransition(async () => {
-            const result = await importAction(formData);
-            if (result.ok) {
-              notify.success(result.message);
-              onImported?.();
-            } else {
-              notify.error(result.message);
-            }
-            if (fileInputRef.current) {
-              fileInputRef.current.value = "";
-            }
-          });
+        ref={formRef}
+        className="contents"
+        action={runImport}
+        onChange={(event) => {
+          const input = event.target;
+          if (
+            input instanceof HTMLInputElement &&
+            input.type === "file" &&
+            input.files?.length
+          ) {
+            formRef.current?.requestSubmit();
+          }
         }}
       >
         <input
@@ -58,9 +72,17 @@ export function CsvImportExport({
           name="file"
           accept=".csv,text/csv"
           required
-          className="max-w-[14rem] text-sm text-dashboard-text-muted file:me-2 file:rounded-md file:border-0 file:bg-dashboard-bg file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-dashboard-text"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
         />
-        <Button type="submit" variant="outline" size="sm" loading={pending}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          loading={pending}
+          onClick={() => fileInputRef.current?.click()}
+        >
           <Upload className="size-4" />
           Import
         </Button>
