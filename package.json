@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@iconify/react": "^6.0.2",
+    "@next/third-parties": "^16.5.1",
     "@prisma/client": "^6.19.3",
     "@tiptap/pm": "^3.30.5",
     "@tiptap/react": "^3.30.5",
