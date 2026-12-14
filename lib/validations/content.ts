@@ -1,4 +1,9 @@
-import { emailSchema, paginationQuerySchema, phoneSchema } from "@/lib/validations/common";
+import {
+  emailSchema,
+  internationalContactPhoneSchema,
+  paginationQuerySchema,
+  phoneSchema,
+} from "@/lib/validations/common";
 import { EnquiryStatus, SocialPlatform } from "@prisma/client";
 import { z } from "zod";
 
@@ -193,7 +198,7 @@ export const listServicesQuerySchema = paginationQuerySchema.extend({
 export const createContactEnquirySchema = z.object({
   name: z.string().trim().min(1).max(200),
   email: emailSchema,
-  phoneNumber: phoneSchema,
+  phoneNumber: internationalContactPhoneSchema,
   company: z.string().trim().max(200).optional().nullable(),
   serviceId: z.string().trim().min(1),
   country: z.string().trim().min(1).max(100),

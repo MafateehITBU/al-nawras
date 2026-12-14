@@ -32,6 +32,42 @@ export const phoneSchema = z
     return parsed.format("E.164");
   });
 
+function toInternationalPlusFormat(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("+")) return trimmed;
+  if (trimmed.startsWith("00")) return `+${trimmed.slice(2)}`;
+  return null;
+}
+
+export function isValidInternationalContactPhone(value: string): boolean {
+  const international = toInternationalPlusFormat(value);
+  if (!international) return false;
+
+  const compact = international.replace(/[^\d+]/g, "");
+  if (!/^\+[1-9]\d{6,14}$/.test(compact)) return false;
+
+  const parsed = parsePhoneNumberFromString(international);
+  return Boolean(parsed?.isValid() && parsed.countryCallingCode);
+}
+
+export const internationalContactPhoneSchema = z
+  .string()
+  .trim()
+  .min(1, "Phone number is required")
+  .refine(isValidInternationalContactPhone, {
+    message: "Enter a valid international phone number starting with + or 00",
+  })
+  .transform((value) => {
+    const international = toInternationalPlusFormat(value);
+    const parsed = international
+      ? parsePhoneNumberFromString(international)
+      : undefined;
+    if (!parsed) {
+      throw new Error("Invalid phone number");
+    }
+    return parsed.format("E.164");
+  });
+
 export const paginationQuerySchema = z.object({
   page: z.coerce
     .number()

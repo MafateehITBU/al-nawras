@@ -14,7 +14,7 @@ import { pickLocalizedField } from "@/lib/i18n/content";
 import { getContactPageContent } from "@/lib/i18n/contact-page-content";
 import type { SupportedLocale } from "@/lib/i18n/config";
 import { createContactEnquirySchema } from "@/lib/validations/content";
-import { isValidPhoneNumber } from "libphonenumber-js";
+import { isValidInternationalContactPhone } from "@/lib/validations/common";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -84,7 +84,7 @@ export function ContactForm({
     }
 
     if (!values.phoneNumber.trim()) nextErrors.phoneNumber = form.errors.required;
-    else if (!isValidPhoneNumber(values.phoneNumber.trim())) {
+    else if (!isValidInternationalContactPhone(values.phoneNumber.trim())) {
       nextErrors.phoneNumber = form.errors.invalidPhone;
     }
 

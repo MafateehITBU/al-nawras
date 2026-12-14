@@ -73,7 +73,7 @@ const contactPageContent: Record<SupportedLocale, ContactPageContent> = {
       placeholders: {
         fullName: "Enter your full name",
         email: "Enter your email address",
-        phone: "Enter your phone number",
+        phone: "+971… or 00971…",
         company: "Enter your company",
         select: "Select",
         message: "How can we help you?",
@@ -83,7 +83,7 @@ const contactPageContent: Record<SupportedLocale, ContactPageContent> = {
       errors: {
         required: "This field is required",
         invalidEmail: "Enter a valid email address",
-        invalidPhone: "Enter a valid international phone number",
+        invalidPhone: "Enter a valid international phone number starting with + or 00",
         selectService: "Select an enquiry type",
         selectCountry: "Select a country",
         submitFailed: "We could not send your message. Please try again.",
@@ -123,7 +123,7 @@ const contactPageContent: Record<SupportedLocale, ContactPageContent> = {
       placeholders: {
         fullName: "أدخل اسمك الكامل",
         email: "أدخل بريدك الإلكتروني",
-        phone: "أدخل رقم هاتفك",
+        phone: "+971… أو 00971…",
         company: "أدخل اسم الشركة",
         select: "اختر",
         message: "كيف يمكننا مساعدتك؟",
@@ -133,7 +133,7 @@ const contactPageContent: Record<SupportedLocale, ContactPageContent> = {
       errors: {
         required: "هذا الحقل مطلوب",
         invalidEmail: "يرجى إدخال بريد إلكتروني صالح",
-        invalidPhone: "يرجى إدخال رقم هاتف دولي صالح",
+        invalidPhone: "يرجى إدخال رقم هاتف دولي صالح يبدأ بـ + أو 00",
         selectService: "يرجى اختيار نوع الاستفسار",
         selectCountry: "يرجى اختيار الدولة",
         submitFailed: "تعذر إرسال رسالتك. يرجى المحاولة مرة أخرى.",
